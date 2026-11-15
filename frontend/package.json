@@ -1,0 +1,14 @@
+{
+  "name": "compleat-clinical-nutrition-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Frontend pages for the ComplEAT Clinical Nutrition platform.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

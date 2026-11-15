@@ -1,0 +1,125 @@
+:root {
+  --color-surface: #fef7ff;
+  --color-surface-low: #f9f0ff;
+  --color-surface-high: #eee5f7;
+  --color-surface-card: #ffffff;
+  --color-primary: #572d8b;
+  --color-primary-container: #7046a5;
+  --color-secondary: #006a63;
+  --color-secondary-container: #84f2e7;
+  --color-text: #1e1926;
+  --color-text-muted: #4b4451;
+  --color-outline: #7c7482;
+  --color-error: #ba1a1a;
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-body: 'Hanken Grotesk', sans-serif;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --shadow-card: 0 1px 8px rgb(0 0 0 / 0.04);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  overscroll-behavior: none;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+img {
+  max-width: 100%;
+}
+
+main > :first-child {
+  margin-top: 0 !important;
+}
+
+main > :last-child {
+  margin-bottom: 0 !important;
+}
+
+::-webkit-scrollbar {
+  display: none;
+}
+
+.app-body--auth {
+  display: flex;
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Shared primitives for the next component extraction pass. */
+.ui-card {
+  background: var(--color-surface-card);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.ui-label {
+  color: var(--color-text-muted);
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  line-height: 1rem;
+  text-transform: uppercase;
+}
+
+.ui-input {
+  border: 1px solid color-mix(in srgb, var(--color-outline) 35%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.ui-input:focus {
+  border-color: var(--color-primary);
+  outline: 2px solid color-mix(in srgb, var(--color-primary) 20%, transparent);
+  outline-offset: 1px;
+}
+
+.ui-button--primary {
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.ui-button--primary:hover {
+  background: var(--color-primary-container);
+}
+
+.ui-status--positive {
+  color: var(--color-secondary);
+}
+
+.ui-status--error {
+  color: var(--color-error);
+}

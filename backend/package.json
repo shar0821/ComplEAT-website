@@ -1,0 +1,21 @@
+{
+  "name": "compleat-clinical-nutrition-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "REST API backend for the ComplEAT Clinical Nutrition platform.",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0"
+  }
+}
