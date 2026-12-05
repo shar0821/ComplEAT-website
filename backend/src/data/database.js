@@ -65,8 +65,8 @@ database.exec(`
 
 database.exec(`
   INSERT OR IGNORE INTO patients (id, name, status, care_type, last_review)
-  VALUES ('pt-001', 'Rahul Verma', 'active', 'In-patient', '2025-01-15'),
-         ('pt-002', 'Meera Iyer', 'active', 'Day-care', '2025-01-14');
+  VALUES ('pt-001', 'Demo Patient 01', 'active', 'In-patient', '2025-01-15'),
+         ('pt-002', 'Demo Patient 02', 'active', 'Day-care', '2025-01-14');
 `);
 
 export default database;
