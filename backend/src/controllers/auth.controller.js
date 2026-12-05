@@ -1,5 +1,4 @@
-import { authenticate } from '../services/auth.service.js';
-import { authenticateGoogleCode, createGoogleAuthorizationUrl, getSession, newState, removeSession } from '../services/google-auth.service.js';
+import { createDemoSession, authenticateGoogleCode, createGoogleAuthorizationUrl, getSession, newState, removeSession } from '../services/google-auth.service.js';
 
 const stateCookie = 'compleat_oauth_state';
 const sessionCookie = 'compleat_session';
@@ -13,11 +12,16 @@ function secureCookieSuffix() {
   return process.env.NODE_ENV === 'production' ? '; Secure' : '';
 }
 
-export function login(request, response) {
-  const user = authenticate(request.body);
-  if (!user) return response.status(400).json({ error: 'Email and password are required.' });
+export function demoLogin(_request, response, next) {
+  try {
+    const result = createDemoSession();
+    if (!result) return response.status(404).json({ error: 'Demo access is not enabled.' });
 
-  return response.json({ user });
+    response.setHeader('Set-Cookie', `${sessionCookie}=${result.sessionToken}; Max-Age=28800; ${cookieOptions}${secureCookieSuffix()}`);
+    return response.json({ user: result.user });
+  } catch (error) {
+    return next(error);
+  }
 }
 
 export function googleStart(_request, response, next) {
