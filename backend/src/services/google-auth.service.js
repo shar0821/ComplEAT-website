@@ -85,11 +85,32 @@ export async function authenticateGoogleCode(code) {
   return { sessionToken, user: { id: user.id, email: user.email, name: user.name, picture: user.picture, role: user.role } };
 }
 
+export function createDemoSession() {
+  if (process.env.DEMO_LOGIN_ENABLED !== 'true') return null;
+
+  const user = upsertUser({
+    id: 'demo-clinician',
+    googleSubject: 'demo-clinician',
+    email: 'demo.clinician@example.com',
+    name: 'ComplEAT Demo Clinician',
+    picture: null,
+    role: 'clinician'
+  });
+  const sessionToken = randomBytes(32).toString('hex');
+  const expiresAt = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString();
+  createSession({ tokenHash: hashToken(sessionToken), userId: user.id, expiresAt });
+
+  return {
+    sessionToken,
+    user: { id: user.id, email: user.email, name: user.name, picture: null, role: user.role, isDemo: true }
+  };
+}
+
 export async function getSession(sessionToken) {
   if (!sessionToken) return null;
   const result = await findSession(hashToken(sessionToken));
   if (!result) return null;
-  return { id: result.user.id, email: result.user.email, name: result.user.name, picture: result.user.picture, role: result.user.role };
+  return { id: result.id, email: result.email, name: result.name, picture: result.picture, role: result.role, isDemo: result.id === 'demo-clinician' };
 }
 
 export async function removeSession(sessionToken) {
