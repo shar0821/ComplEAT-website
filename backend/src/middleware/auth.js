@@ -11,6 +11,11 @@ export async function requireAuth(request, response, next) {
   return next();
 }
 
+export function requireNonDemo(request, response, next) {
+  if (request.user?.isDemo) return response.status(403).json({ error: 'Demo access is read-only.' });
+  return next();
+}
+
 export function requireRole(...roles) {
   return (request, response, next) => {
     if (!roles.includes(request.user?.role)) return response.status(403).json({ error: 'Insufficient role for this resource.' });
