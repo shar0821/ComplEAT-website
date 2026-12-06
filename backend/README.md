@@ -1,27 +1,17 @@
-# ComplEAT REST API
+# ComplEAT API and demo account
 
-This is a standalone backend package for the static website exports in the parent project.
+The API serves the built static website and its demo endpoints. Demo sign-in is available only when `DEMO_LOGIN_ENABLED=true` is set in the environment. It creates a shared, read-only clinician session for `demo.clinician@example.com`; no password is used or stored.
+
+All patient records shown in this deployment are synthetic examples. Do not enter real patient information. The starter SQLite database uses the system `sqlite3` command and is intended for local/demo use. On Render's free service, the filesystem is temporary, so demo changes and sessions reset after restarts or spin-downs.
 
 ## Run locally
 
-From this directory:
+1. Install Node.js 20 or newer and the `sqlite3` command-line tool.
+2. Run `npm run build` in `frontend`.
+3. Run `npm install` in `backend`.
+4. Set `DEMO_LOGIN_ENABLED=true` in `backend/.env` only when you want the public demo sign-in enabled.
+5. Run `npm start` in `backend` and open `http://localhost:3000/`.
 
-```text
-npm install
-npm run dev
-npm test
-```
+The Dockerfile installs SQLite, builds the frontend, and runs the API and website together on Render.
 
-The API exposes health, authentication, patient, clinician, and caregiver flow endpoints. A SQLite database is created at `data/compleat.db` on first start. It stores demo patients, care plans, intake updates, Google OAuth users, and hashed session tokens. The database file is ignored by Git.
-
-## Google OAuth setup
-
-1. Create a Google OAuth web client in Google Cloud Console.
-2. Add `http://localhost:3000/api/auth/google/callback` as an authorized redirect URI.
-3. Copy `.env.example` to `.env` and set the client ID and secret.
-4. Add approved emails to `GOOGLE_CLINICIAN_EMAILS` or `GOOGLE_CAREGIVER_EMAILS`.
-5. Start the API and open `GET /api/auth/google/start`.
-
-The implementation stores the Google subject, verified email, display profile, assigned role, and hashed local session token. It never stores the Google client secret or a Google password in the local database.
-
-This first version uses the system `sqlite3` CLI, so SQLite must be available on the deployment host. Before production, move to a managed database or a supported Node SQLite driver, add migrations, encrypted backups, audit logging, and a reviewed clinical data-retention policy.
+Available routes include `GET /api/health`, `POST /api/auth/demo`, `GET /api/auth/session`, `GET /api/patients`, and clinician/caregiver flow endpoints. Demo sessions can read clinician data but cannot change care plans or intake records.
