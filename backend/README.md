@@ -15,3 +15,16 @@ All patient records shown in this deployment are synthetic examples. Do not ente
 The Dockerfile installs SQLite, builds the frontend, and runs the API and website together on Render.
 
 Available routes include `GET /api/health`, `POST /api/auth/demo`, `GET /api/auth/session`, `GET /api/patients`, and clinician/caregiver flow endpoints. Demo sessions can read clinician data but cannot change care plans or intake records.
+
+
+## Private clinician records
+
+Private patient, assessment, and diet-plan writes must remain disabled until an authenticated clinician account and persistent storage are configured.
+
+For Render, configure a Google OAuth web client with this exact authorized redirect URI:
+
+`https://compleat-demo.onrender.com/api/auth/google/callback`
+
+Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (secret), `GOOGLE_REDIRECT_URI`, and an explicit `GOOGLE_CLINICIAN_EMAILS` allowlist in the Render service environment. Keep `GOOGLE_ALLOW_UNLISTED=false`.
+
+The application stores its SQLite file under `COMPLEAT_DATA_DIRECTORY`; on Render this should be set to `/var/data` and backed by a persistent disk mounted at `/var/data`. Set `CLINICAL_WRITES_ENABLED=true` only after the clinician allowlist, paid persistent disk, and application environment have been verified. Never enter real patient information in the public demo.
