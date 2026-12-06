@@ -12,6 +12,18 @@ function secureCookieSuffix() {
   return process.env.NODE_ENV === 'production' ? '; Secure' : '';
 }
 
+export function status(_request, response) {
+  const googleClinicianSignInEnabled = Boolean(
+    process.env.GOOGLE_CLIENT_ID &&
+    process.env.GOOGLE_CLIENT_SECRET &&
+    process.env.GOOGLE_REDIRECT_URI &&
+    process.env.GOOGLE_CLINICIAN_EMAILS?.split(',').some((email) => email.trim())
+  );
+  const persistentPathConfigured = process.env.NODE_ENV !== 'production' || Boolean(process.env.COMPLEAT_DATA_DIRECTORY);
+  const clinicalWritesEnabled = process.env.CLINICAL_WRITES_ENABLED === 'true' && persistentPathConfigured;
+  return response.json({ googleClinicianSignInEnabled, clinicalWritesEnabled });
+}
+
 export function demoLogin(_request, response, next) {
   try {
     const result = createDemoSession();
@@ -42,7 +54,7 @@ export async function googleCallback(request, response, next) {
 
     const result = await authenticateGoogleCode(request.query.code);
     response.setHeader('Set-Cookie', `${sessionCookie}=${result.sessionToken}; Max-Age=43200; ${cookieOptions}${secureCookieSuffix()}`);
-    return response.redirect(process.env.AUTH_SUCCESS_REDIRECT ?? '/api/auth/session');
+    return response.redirect(process.env.AUTH_SUCCESS_REDIRECT ?? '/clinician/dashboard/');
   } catch (error) {
     return next(error);
   }
