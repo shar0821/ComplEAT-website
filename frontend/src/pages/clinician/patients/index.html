@@ -674,19 +674,19 @@
 <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
 <div class="flex flex-col gap-1">
 <label class="font-label-sm text-label-sm text-on-surface-variant uppercase font-semibold">Full Legal Name</label>
-<input class="bg-surface-container-low rounded-lg p-2.5 font-body-sm text-on-surface focus:outline-none focus:bg-surface-container" placeholder="e.g. Demo Patient 07" required="" type="text"/>
+<input class="bg-surface-container-low rounded-lg p-2.5 font-body-sm text-on-surface focus:outline-none focus:bg-surface-container" name="name" autocomplete="off" placeholder="Patient name" required="" type="text"/>
 </div>
 <div class="flex flex-col gap-1">
 <label class="font-label-sm text-label-sm text-on-surface-variant uppercase font-semibold">Caregiver Name &amp; Relation</label>
-<input class="bg-surface-container-low rounded-lg p-2.5 font-body-sm text-on-surface focus:outline-none focus:bg-surface-container" placeholder="e.g. Demo Caregiver 07 (Spouse)" required="" type="text"/>
+<input class="bg-surface-container-low rounded-lg p-2.5 font-body-sm text-on-surface focus:outline-none focus:bg-surface-container" name="caregiverName" autocomplete="off" placeholder="Caregiver name (optional)" type="text"/>
 </div>
 <div class="flex flex-col gap-1">
-<label class="font-label-sm text-label-sm text-on-surface-variant uppercase font-semibold">Date of Birth / Age</label>
-<input class="bg-surface-container-low rounded-lg p-2.5 font-body-sm text-on-surface focus:outline-none focus:bg-surface-container" placeholder="e.g. 34 yrs (06/15/2018)" required="" type="text"/>
+<label class="font-label-sm text-label-sm text-on-surface-variant uppercase font-semibold">Age (years)</label>
+<input class="bg-surface-container-low rounded-lg p-2.5 font-body-sm text-on-surface focus:outline-none focus:bg-surface-container" name="age" min="0" max="120" required="" type="number"/>
 </div>
 <div class="flex flex-col gap-1">
 <label class="font-label-sm text-label-sm text-on-surface-variant uppercase font-semibold">Sex</label>
-<select class="bg-surface-container-low rounded-lg p-2.5 font-body-sm text-on-surface focus:outline-none focus:bg-surface-container">
+<select name="sex" class="bg-surface-container-low rounded-lg p-2.5 font-body-sm text-on-surface focus:outline-none focus:bg-surface-container">
 <option>Female</option>
 <option>Male</option>
 <option>Other</option>
@@ -694,7 +694,7 @@
 </div>
 <div class="flex flex-col gap-1 md:col-span-2">
 <label class="font-label-sm text-label-sm text-on-surface-variant uppercase font-semibold">Primary Clinical Diagnostic Concern</label>
-<input class="bg-surface-container-low rounded-lg p-2.5 font-body-sm text-on-surface focus:outline-none focus:bg-surface-container" placeholder="e.g. Acute Pancreatitis / Enteral Support" required="" type="text"/>
+<input class="bg-surface-container-low rounded-lg p-2.5 font-body-sm text-on-surface focus:outline-none focus:bg-surface-container" name="primaryConcern" autocomplete="off" placeholder="Primary concern recorded by clinician" required="" type="text"/>
 </div>
 <div class="flex flex-col gap-1">
 <label class="font-label-sm text-label-sm text-on-surface-variant uppercase font-semibold">Assigned Clinical Dietitian</label>
@@ -706,7 +706,7 @@
 </div>
 <div class="flex flex-col gap-1">
 <label class="font-label-sm text-label-sm text-on-surface-variant uppercase font-semibold">Admission Ward / Program</label>
-<select class="bg-surface-container-low rounded-lg p-2.5 font-body-sm text-on-surface focus:outline-none focus:bg-surface-container">
+<select name="careType" class="bg-surface-container-low rounded-lg p-2.5 font-body-sm text-on-surface focus:outline-none focus:bg-surface-container">
 <option>Out-patient Care</option>
 <option>Pediatric Ward</option>
 <option>Renal Day-Care</option>
@@ -714,12 +714,14 @@
 </select>
 </div>
 </div>
+<p id="patientFormStatus" class="hidden rounded-lg bg-surface-container-low p-space-sm font-body-sm text-body-sm" role="status" aria-live="polite"></p>
+<section id="noteTemplateResult" class="hidden flex flex-col gap-space-xs" aria-live="polite"><label class="font-label-sm text-label-sm uppercase font-semibold text-on-surface-variant" for="noteTemplateText">Clinician-reviewed note template</label><textarea id="noteTemplateText" class="min-h-48 w-full rounded-lg bg-surface-container-low p-space-sm font-body-sm text-body-sm text-on-surface" readonly></textarea></section>
 <div class="flex items-center justify-end gap-space-sm pt-space-sm border-t border-transparent">
 <button class="px-space-md py-2.5 rounded-lg bg-surface-container text-on-surface font-label-md text-label-md hover:bg-surface-container-high transition-colors" id="cancelModalBtn" type="button">
             Cancel
           </button>
 <button class="px-space-md py-2.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container transition-colors shadow-sm" type="submit">
-            Save &amp; Initiate Diet Plan
+            Save Patient
           </button>
 </div>
 </form>
@@ -733,6 +735,7 @@
     const cancelBtn = document.getElementById('cancelModalBtn');
 
     openBtn.addEventListener('click', () => modal.classList.remove('hidden'));
+    if (new URLSearchParams(window.location.search).get('action') === 'register') modal.classList.remove('hidden');
     closeBtn.addEventListener('click', () => modal.classList.add('hidden'));
     cancelBtn.addEventListener('click', () => modal.classList.add('hidden'));
 
@@ -779,11 +782,50 @@
       }
     });
 
-    // Form Submission Feedback
-    function handlePatientRegistration(e) {
+    // Submit private clinician patient records through the authenticated API.
+    async function handlePatientRegistration(e) {
       e.preventDefault();
-      modal.classList.add('hidden');
-      alert('Patient successfully enrolled in ComplEAT Nutrition Care Demo Center database. Opening Diet Plan Builder...');
+      const form = e.currentTarget;
+      const status = document.getElementById('patientFormStatus');
+      const templateResult = document.getElementById('noteTemplateResult');
+      const saveButton = form.querySelector('button[type="submit"]');
+      const data = new FormData(form);
+      status.classList.remove('hidden');
+      status.classList.remove('text-error', 'text-secondary');
+      status.classList.add('text-on-surface-variant');
+      status.textContent = 'Saving patient…';
+      templateResult.classList.add('hidden');
+      saveButton.disabled = true;
+      try {
+        const response = await fetch('/api/patients', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: data.get('name'),
+            caregiverName: data.get('caregiverName') || '',
+            caregiverRelation: '',
+            age: Number(data.get('age')),
+            sex: data.get('sex'),
+            primaryConcern: data.get('primaryConcern'),
+            careType: data.get('careType')
+          })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || 'Patient could not be saved.');
+        status.classList.remove('text-on-surface-variant');
+        status.classList.add('text-secondary');
+        status.textContent = 'Patient saved. Review the note template below before using it.';
+        document.getElementById('noteTemplateText').value = result.noteTemplate || '';
+        templateResult.classList.remove('hidden');
+        form.reset();
+      } catch (error) {
+        status.classList.remove('text-on-surface-variant');
+        status.classList.add('text-error');
+        status.textContent = error.message;
+      } finally {
+        saveButton.disabled = false;
+      }
     }
 
     // Export CSV Trigger Simulation
