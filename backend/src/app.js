@@ -3,7 +3,9 @@ import express from 'express';
 import helmet from 'helmet';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import assessmentsRouter from './routes/assessments.routes.js';
 import authRouter from './routes/auth.routes.js';
+import dietPlansRouter from './routes/diet-plans.routes.js';
 import flowRouter from './routes/flow.routes.js';
 import patientsRouter from './routes/patients.routes.js';
 import { errorHandler } from './middleware/error-handler.js';
@@ -23,6 +25,8 @@ app.get('/api/health', (_request, response) => {
 app.use('/api/auth', authRouter);
 app.use('/api/flows', flowRouter);
 app.use('/api/patients', patientsRouter);
+app.use('/api/assessments', assessmentsRouter);
+app.use('/api/diet-plans', dietPlansRouter);
 
 app.get('/', (_request, response) => response.redirect('/shared/login/'));
 app.use(express.static(frontendDirectory));
