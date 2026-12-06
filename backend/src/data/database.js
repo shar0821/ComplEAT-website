@@ -3,7 +3,8 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const dataDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../data');
+const defaultDataDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../data');
+const dataDirectory = path.resolve(process.env.COMPLEAT_DATA_DIRECTORY || defaultDataDirectory);
 const databaseFile = path.join(dataDirectory, 'compleat.db');
 
 mkdirSync(dataDirectory, { recursive: true });
@@ -60,6 +61,41 @@ database.exec(`
     token_hash TEXT PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES users(id),
     expires_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS clinical_patients (
+    id TEXT PRIMARY KEY,
+    owner_user_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    age INTEGER NOT NULL,
+    sex TEXT NOT NULL,
+    primary_concern TEXT NOT NULL,
+    caregiver_name TEXT,
+    caregiver_relation TEXT,
+    care_type TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active',
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS clinical_assessments (
+    id TEXT PRIMARY KEY,
+    owner_user_id TEXT NOT NULL,
+    patient_id TEXT NOT NULL,
+    assessment_type TEXT NOT NULL,
+    title TEXT NOT NULL,
+    note TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'draft',
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS clinical_diet_plans (
+    id TEXT PRIMARY KEY,
+    owner_user_id TEXT NOT NULL,
+    patient_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    details_json TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'draft',
+    created_at TEXT NOT NULL
   );
 `);
 
