@@ -73,7 +73,7 @@
 <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-outline">
 <span class="material-symbols-outlined text-[20px]">alternate_email</span>
 </div>
-<input class="w-full pl-11 pr-4 py-3 bg-surface rounded-lg font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary focus:bg-surface-container-lowest transition-all" id="emailInput" placeholder="name@compleatnutrition.com" required="" type="email" value="dr.ananya@compleatnutrition.com">
+<input class="w-full pl-11 pr-4 py-3 bg-surface rounded-lg font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary focus:bg-surface-container-lowest transition-all" id="emailInput" placeholder="clinician@example.com" required="" type="email" value="demo.clinician@example.com">
 </div>
 </div>
 <!-- Password Field -->
@@ -90,7 +90,7 @@
 <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-outline">
 <span class="material-symbols-outlined text-[20px]">lock</span>
 </div>
-<input class="w-full pl-11 pr-12 py-3 bg-surface rounded-lg font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary focus:bg-surface-container-lowest transition-all" id="passwordInput" placeholder="Enter password" required="" type="password" value="TherapeuticCare#2025">
+<input class="w-full pl-11 pr-12 py-3 bg-surface rounded-lg font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary focus:bg-surface-container-lowest transition-all" id="passwordInput" placeholder="Enter password" required="" type="password" value="">
 <button aria-label="Toggle password visibility" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-outline hover:text-on-surface transition-colors" id="togglePassword" type="button">
 <span class="material-symbols-outlined text-[20px]" id="passwordIcon">visibility</span>
 </button>
@@ -197,8 +197,8 @@
       tabPatient.classList.remove('bg-surface-container-lowest', 'text-primary', 'shadow-sm');
       tabPatient.classList.add('text-on-surface-variant');
 
-      emailInput.value = 'dr.ananya@compleatnutrition.com';
-      emailInput.placeholder = 'name@compleatnutrition.com';
+      emailInput.value = 'demo.clinician@example.com';
+      emailInput.placeholder = 'clinician@example.com';
       submitBtnText.textContent = 'Sign In to Clinical Workspace';
       roleIndicatorText.textContent = 'Licensed Clinician Workspace Access';
     }
@@ -210,7 +210,7 @@
       tabClinician.classList.remove('bg-surface-container-lowest', 'text-primary', 'shadow-sm');
       tabClinician.classList.add('text-on-surface-variant');
 
-      emailInput.value = 'patient.rahul.verma@email.com';
+      emailInput.value = 'demo.caregiver@example.com';
       emailInput.placeholder = 'your.email@example.com';
       submitBtnText.textContent = 'Access My Dietary Care Portal';
       roleIndicatorText.textContent = 'Patient & Caregiver Intake Record Access';
