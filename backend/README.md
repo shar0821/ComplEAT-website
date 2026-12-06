@@ -28,3 +28,8 @@ For Render, configure a Google OAuth web client with this exact authorized redir
 Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (secret), `GOOGLE_REDIRECT_URI`, and an explicit `GOOGLE_CLINICIAN_EMAILS` allowlist in the Render service environment. Keep `GOOGLE_ALLOW_UNLISTED=false`.
 
 The application stores its SQLite file under `COMPLEAT_DATA_DIRECTORY`; on Render this should be set to `/var/data` and backed by a persistent disk mounted at `/var/data`. Set `CLINICAL_WRITES_ENABLED=true` only after the clinician allowlist, paid persistent disk, and application environment have been verified. Never enter real patient information in the public demo.
+
+
+## Clinical data safety boundary
+
+This deployment is a synthetic-data demo and is not approved for real patient information. Render's free Hobby workspace is not HIPAA-enabled. Render requires a Scale or Enterprise workspace and a signed BAA before processing or storing US PHI; enabling HIPAA does not by itself make the application compliant. Application-level audit logging and other safeguards still need to be implemented and reviewed. Keep `CLINICAL_WRITES_ENABLED=false` until the hosting/compliance requirements and application controls have been assessed.
