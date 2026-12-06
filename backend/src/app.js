@@ -1,12 +1,16 @@
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import authRouter from './routes/auth.routes.js';
 import flowRouter from './routes/flow.routes.js';
 import patientsRouter from './routes/patients.routes.js';
 import { errorHandler } from './middleware/error-handler.js';
 
 const app = express();
+const appDirectory = path.dirname(fileURLToPath(import.meta.url));
+const frontendDirectory = path.resolve(appDirectory, '../../frontend/dist');
 
 app.use(helmet());
 app.use(cors());
@@ -19,6 +23,9 @@ app.get('/api/health', (_request, response) => {
 app.use('/api/auth', authRouter);
 app.use('/api/flows', flowRouter);
 app.use('/api/patients', patientsRouter);
+
+app.get('/', (_request, response) => response.redirect('/shared/login/'));
+app.use(express.static(frontendDirectory));
 
 app.use(errorHandler);
 
