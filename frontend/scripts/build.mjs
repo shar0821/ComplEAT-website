@@ -1,4 +1,5 @@
-import { copyFile, cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -27,6 +28,20 @@ await mkdir(distRoot, { recursive: true });
 await cp(stylesRoot, path.join(distRoot, 'styles'), { recursive: true });
 await cp(assetsRoot, path.join(distRoot, 'assets'), { recursive: true });
 await cp(browserScriptsRoot, path.join(distRoot, 'scripts'), { recursive: true });
+
+const tailwindCli = path.join(frontendRoot, 'node_modules', 'tailwindcss', 'lib', 'cli.js');
+const tailwindBuild = spawnSync(process.execPath, [
+  tailwindCli,
+  '--input', 'src/styles/tailwind.css',
+  '--output', 'dist/styles/utilities.css',
+  '--config', 'tailwind.config.cjs',
+  '--minify'
+], { cwd: frontendRoot, encoding: 'utf8' });
+if (tailwindBuild.stdout) process.stdout.write(tailwindBuild.stdout);
+if (tailwindBuild.stderr) process.stderr.write(tailwindBuild.stderr);
+if (tailwindBuild.error) throw tailwindBuild.error;
+if (tailwindBuild.status !== 0) throw new Error('Tailwind CSS compilation failed.');
+
 const sourceHtmlFiles = await findHtmlFiles(pagesRoot);
 const manifest = [];
 
@@ -43,7 +58,16 @@ for (const sourceFile of sourceHtmlFiles) {
   const normalizedFile = relativeFile.split(path.sep).join('/');
   const browserScript = normalizedFile === 'shared/login/index.html' ? '/scripts/demo-login.js' : '/scripts/auth-guard.js';
   const demoNotice = '<div role="note" style="position:fixed;right:12px;bottom:12px;z-index:9999;padding:8px 12px;border-radius:8px;background:#332e3b;color:#fff;font:600 12px/1.4 system-ui,sans-serif;box-shadow:0 2px 8px #0003">DEMO ENVIRONMENT · All records are fictional</div>';
-  const publishedSource = source.replace(/<\/body\s*>/i, demoNotice + '<script src="' + browserScript + '" defer></script></body>');
+  const themeLinkPattern = /<link\b[^>]*href=["'][^"']*theme\.css["'][^>]*>/i;
+  if (!themeLinkPattern.test(source)) throw new Error('Missing theme stylesheet link: ' + relativeFile);
+
+  const localSource = source
+    .replace(/<script\b(?=[^>]*\bsrc=["']https:\/\/cdn\.tailwindcss\.com["'])[^>]*>\s*<\/script>/gi, '')
+    .replace(/<script\b(?=[^>]*\bid=["']tailwind-config["'])[^>]*>[\s\S]*?<\/script>/gi, '')
+    .replace(themeLinkPattern, '<link rel="stylesheet" href="/styles/theme.css"><link rel="stylesheet" href="/styles/utilities.css">');
+  if (localSource.includes('cdn.tailwindcss.com')) throw new Error('Runtime Tailwind CDN reference remains: ' + relativeFile);
+
+  const publishedSource = localSource.replace(/<\/body\s*>/i, demoNotice + '<script src="' + browserScript + '" defer></script></body>');
   if (publishedSource === source) throw new Error('Missing closing body tag: ' + relativeFile);
   await writeFile(outputFile, publishedSource);
 
