@@ -126,15 +126,17 @@ async function submitDraft(event, kind) {
     };
   }
 
+  let draftSaved = false;
   button.disabled = true;
   setStatus('Saving draft…');
   try {
     await requestJson(endpoint, { method: 'POST', body: JSON.stringify(payload) });
+    draftSaved = true;
     form.reset();
     await loadRecords();
     setStatus(kind === 'assessment' ? 'Assessment draft saved.' : 'Diet plan draft saved.');
   } catch (error) {
-    setStatus(error.message, 'error');
+    setStatus(draftSaved ? 'Draft saved, but the list could not refresh. Reload this workspace before submitting again.' : error.message, draftSaved ? 'neutral' : 'error');
   } finally {
     button.disabled = false;
   }
