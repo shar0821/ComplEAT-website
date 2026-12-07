@@ -149,6 +149,9 @@ async function configurePatientPage() {
 
     privateMode = true;
     setPrivateWorkflowNotice();
+    tableBody?.replaceChildren();
+    const loadingStats = document.getElementById('tableFilterStats');
+    if (loadingStats) loadingStats.textContent = 'Loading your private patients…';
     const readyResponse = await fetch('/api/auth/status', { credentials: 'same-origin', cache: 'no-store' });
     const readiness = readyResponse.ok ? await readyResponse.json() : {};
     const canWrite = readiness.clinicalWritesEnabled === true;
@@ -191,6 +194,7 @@ async function handlePatientRegistration(event) {
   const saveButton = form.querySelector('button[type="submit"]');
   const data = new FormData(form);
   const templateResult = document.getElementById('noteTemplateResult');
+  let patientSaved = false;
   setFormStatus('Saving patient…');
   templateResult?.classList.add('hidden');
   saveButton.disabled = true;
@@ -212,6 +216,7 @@ async function handlePatientRegistration(event) {
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.error || 'Patient could not be saved.');
+    patientSaved = true;
 
     document.getElementById('noteTemplateText').value = result.noteTemplate || '';
     const workspaceLink = document.getElementById('openPatientWorkspace');
@@ -222,7 +227,7 @@ async function handlePatientRegistration(event) {
     form.reset();
     await loadPrivatePatients();
   } catch (error) {
-    setFormStatus(error.message, 'error');
+    setFormStatus(patientSaved ? 'Patient saved, but the directory could not refresh. Reopen the directory before submitting again.' : error.message, patientSaved ? 'success' : 'error');
   } finally {
     saveButton.disabled = false;
   }
