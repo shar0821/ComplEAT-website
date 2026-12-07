@@ -153,16 +153,22 @@ async function configurePatientPage() {
     const readiness = readyResponse.ok ? await readyResponse.json() : {};
     const canWrite = readiness.clinicalWritesEnabled === true;
 
-    if (openBtn) {\n      openBtn.disabled = !canWrite;\n      if (!canWrite) {\n        openBtn.title = 'Private patient storage is not enabled yet.';\n        openBtn.querySelector('span:last-child').textContent = 'Entry not configured';\n      }\n    }
+    if (openBtn) {
+      openBtn.disabled = !canWrite;
+      if (!canWrite) {
+        openBtn.title = 'Private patient storage is not enabled yet.';
+        openBtn.querySelector('span:last-child').textContent = 'Entry not configured';
+      }
+    }
     if (form) {
       form.querySelectorAll('input, select, textarea, button[type="submit"]').forEach((control) => {
         control.disabled = !canWrite;
       });
     }
     if (!canWrite) {
-      setFormStatus('Clinician sign-in is active, but private storage is not enabled yet.');
+      document.getElementById('privateWorkflowNotice').textContent = 'Private clinician access is active, but patient writes are disabled until persistent storage is configured. Use fictional records only during setup.';
+      setFormStatus('Private patient storage is not enabled yet.');
     }
-
     await loadPrivatePatients();
   } catch (error) {
     const stats = document.getElementById('tableFilterStats');
