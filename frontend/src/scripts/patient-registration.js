@@ -81,8 +81,8 @@ function renderPrivatePatient(patient) {
   createCell(row, patient.name, patient.caregiverName ? 'Caregiver: ' + patient.caregiverName : 'No caregiver recorded');
   createCell(row, patient.age + ' yrs', patient.sex);
   createCell(row, patient.primaryConcern);
-  createCell(row, 'No assessment yet');
-  createCell(row, 'No plan yet');
+  createCell(row, 'Review drafts in workspace');
+  createCell(row, 'Review drafts in workspace');
   createCell(row, 'Not tracked');
   createCell(row, 'Not scheduled');
 
@@ -153,7 +153,7 @@ async function configurePatientPage() {
     const readiness = readyResponse.ok ? await readyResponse.json() : {};
     const canWrite = readiness.clinicalWritesEnabled === true;
 
-    if (openBtn) openBtn.disabled = !canWrite;
+    if (openBtn) {\n      openBtn.disabled = !canWrite;\n      if (!canWrite) {\n        openBtn.title = 'Private patient storage is not enabled yet.';\n        openBtn.querySelector('span:last-child').textContent = 'Entry not configured';\n      }\n    }
     if (form) {
       form.querySelectorAll('input, select, textarea, button[type="submit"]').forEach((control) => {
         control.disabled = !canWrite;
