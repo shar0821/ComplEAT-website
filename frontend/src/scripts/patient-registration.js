@@ -1,108 +1,230 @@
+const modal = document.getElementById('patientRegisterModal');
+const openBtn = document.getElementById('registerPatientModalBtn');
+const closeBtn = document.getElementById('closeModalBtn');
+const cancelBtn = document.getElementById('cancelModalBtn');
+const form = document.getElementById('newPatientForm');
+const status = document.getElementById('patientFormStatus');
+const tableBody = document.querySelector('#patientDataTable tbody');
+const searchInput = document.getElementById('searchInput');
+let privatePatients = [];
+let privateMode = false;
 
-    // Toggle Modal Logic
-    const modal = document.getElementById('patientRegisterModal');
-    const openBtn = document.getElementById('registerPatientModalBtn');
-    const closeBtn = document.getElementById('closeModalBtn');
-    const cancelBtn = document.getElementById('cancelModalBtn');
+openBtn?.addEventListener('click', () => modal?.classList.remove('hidden'));
+closeBtn?.addEventListener('click', () => modal?.classList.add('hidden'));
+cancelBtn?.addEventListener('click', () => modal?.classList.add('hidden'));
 
-    openBtn.addEventListener('click', () => modal.classList.remove('hidden'));
-    if (new URLSearchParams(window.location.search).get('action') === 'register') modal.classList.remove('hidden');
-    closeBtn.addEventListener('click', () => modal.classList.add('hidden'));
-    cancelBtn.addEventListener('click', () => modal.classList.add('hidden'));
+function toggleRowMenu(menuId) {
+  document.querySelectorAll('[id^="menu-"]').forEach((menu) => {
+    if (menu.id !== menuId) menu.classList.add('hidden');
+  });
+  document.getElementById(menuId)?.classList.toggle('hidden');
+}
+window.toggleRowMenu = toggleRowMenu;
 
-    // Row Menu Dropdown Handler
-    function toggleRowMenu(menuId) {
-      const allMenus = document.querySelectorAll('[id^="menu-"]');
-      allMenus.forEach(m => {
-        if (m.id !== menuId) m.classList.add('hidden');
-      });
-      const target = document.getElementById(menuId);
-      if (target) {
-        target.classList.toggle('hidden');
-      }
+window.addEventListener('click', (event) => {
+  if (!event.target.closest('[onclick^="toggleRowMenu"]') && !event.target.closest('[id^="menu-"]')) {
+    document.querySelectorAll('[id^="menu-"]').forEach((menu) => menu.classList.add('hidden'));
+  }
+});
+
+function setFormStatus(message, tone = 'neutral') {
+  if (!status) return;
+  status.textContent = message;
+  status.classList.remove('hidden', 'text-error', 'text-secondary', 'text-on-surface-variant');
+  status.classList.add(tone === 'error' ? 'text-error' : tone === 'success' ? 'text-secondary' : 'text-on-surface-variant');
+}
+
+function setReadOnlyDemo() {
+  if (openBtn) {
+    openBtn.disabled = true;
+    openBtn.title = 'The public demo is read-only.';
+    openBtn.querySelector('span:last-child').textContent = 'Read-only demo';
+  }
+  form?.querySelectorAll('input, select, textarea, button[type="submit"]').forEach((control) => {
+    control.disabled = true;
+  });
+  setFormStatus('Public demo is read-only. Patient creation is available in a private clinician workspace.');
+}
+
+function setPrivateWorkflowNotice() {
+  document.getElementById('demoStatsDeck')?.classList.add('hidden');
+  document.getElementById('demoClinicalPanel')?.classList.add('hidden');
+  document.getElementById('demoPagination')?.classList.add('hidden');
+  document.getElementById('privateWorkflowNotice')?.classList.remove('hidden');
+  document.getElementById('demoReadonlyNotice')?.classList.add('hidden');
+  document.getElementById('exportBtn')?.classList.add('hidden');
+  ['nutritionistFilter', 'statusFilter', 'ageFilter', 'followUpFilter'].forEach((id) => {
+    document.getElementById(id)?.parentElement?.classList.add('hidden');
+  });
+}
+
+function createCell(row, primary, secondary = '') {
+  const cell = document.createElement('td');
+  cell.className = 'px-space-md py-3.5 text-on-surface';
+  const main = document.createElement('span');
+  main.className = 'block font-body-sm text-body-sm font-medium';
+  main.textContent = primary || '—';
+  cell.append(main);
+  if (secondary) {
+    const sub = document.createElement('span');
+    sub.className = 'mt-0.5 block text-xs text-on-surface-variant';
+    sub.textContent = secondary;
+    cell.append(sub);
+  }
+  row.append(cell);
+}
+
+function renderPrivatePatient(patient) {
+  const row = document.createElement('tr');
+  row.className = 'border-b border-outline-variant/30 hover:bg-surface-container-low';
+  createCell(row, patient.id, patient.careType);
+  createCell(row, patient.name, patient.caregiverName ? 'Caregiver: ' + patient.caregiverName : 'No caregiver recorded');
+  createCell(row, patient.age + ' yrs', patient.sex);
+  createCell(row, patient.primaryConcern);
+  createCell(row, 'No assessment yet');
+  createCell(row, 'No plan yet');
+  createCell(row, 'Not tracked');
+  createCell(row, 'Not scheduled');
+
+  const actions = document.createElement('td');
+  actions.className = 'px-space-md py-3.5';
+  const link = document.createElement('a');
+  link.className = 'inline-flex rounded-lg bg-primary px-space-sm py-1.5 font-label-sm text-label-sm font-semibold text-on-primary hover:bg-primary-container';
+  link.href = '/clinician/patient-profile/?id=' + encodeURIComponent(patient.id);
+  link.textContent = 'Open workspace';
+  actions.append(link);
+  row.append(actions);
+  return row;
+}
+
+function filterPrivatePatients() {
+  if (!privateMode || !tableBody) return;
+  const term = searchInput?.value.trim().toLowerCase() || '';
+  const rows = [...tableBody.querySelectorAll('tr[data-private-patient]')];
+  let visible = 0;
+  rows.forEach((row) => {
+    const matches = row.textContent.toLowerCase().includes(term);
+    row.classList.toggle('hidden', !matches);
+    if (matches) visible += 1;
+  });
+  const stats = document.getElementById('tableFilterStats');
+  if (stats) stats.textContent = 'Showing ' + visible + ' of ' + rows.length + ' private patients';
+}
+
+async function loadPrivatePatients() {
+  const response = await fetch('/api/patients', { credentials: 'same-origin', cache: 'no-store' });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || 'Private patient records could not be loaded.');
+
+  privatePatients = result.patients || [];
+  tableBody?.replaceChildren();
+  if (tableBody && privatePatients.length) {
+    privatePatients.forEach((patient) => {
+      const row = renderPrivatePatient(patient);
+      row.dataset.privatePatient = 'true';
+      tableBody.append(row);
+    });
+  } else if (tableBody) {
+    const row = document.createElement('tr');
+    const cell = document.createElement('td');
+    cell.colSpan = 9;
+    cell.className = 'px-space-md py-space-lg text-center text-body-sm text-on-surface-variant';
+    cell.textContent = 'No private patients yet. Register a patient to begin a clinician-reviewed workflow.';
+    row.append(cell);
+    tableBody.append(row);
+  }
+  privateMode = true;
+  filterPrivatePatients();
+}
+
+async function configurePatientPage() {
+  try {
+    const sessionResponse = await fetch('/api/auth/session', { credentials: 'same-origin', cache: 'no-store' });
+    if (!sessionResponse.ok) return;
+    const session = await sessionResponse.json();
+    if (session.user?.isDemo) {
+      setReadOnlyDemo();
+      return;
     }
 
-    // Dismiss dropdown on window click
-    window.addEventListener('click', function(e) {
-      if (!e.target.closest('[onclick^="toggleRowMenu"]') && !e.target.closest('[id^="menu-"]')) {
-        document.querySelectorAll('[id^="menu-"]').forEach(m => m.classList.add('hidden'));
-      }
-    });
+    privateMode = true;
+    setPrivateWorkflowNotice();
+    const readyResponse = await fetch('/api/auth/status', { credentials: 'same-origin', cache: 'no-store' });
+    const readiness = readyResponse.ok ? await readyResponse.json() : {};
+    const canWrite = readiness.clinicalWritesEnabled === true;
 
-    // Client-side search simulation
-    const searchInput = document.getElementById('searchInput');
-    const tableBody = document.querySelector('#patientDataTable tbody');
-    searchInput.addEventListener('input', function(e) {
-      const query = e.target.value.toLowerCase();
-      const rows = tableBody.querySelectorAll('tr');
-      let visibleCount = 0;
-
-      rows.forEach(row => {
-        const text = row.innerText.toLowerCase();
-        if (text.includes(query)) {
-          row.style.display = '';
-          visibleCount++;
-        } else {
-          row.style.display = 'none';
-        }
+    if (openBtn) openBtn.disabled = !canWrite;
+    if (form) {
+      form.querySelectorAll('input, select, textarea, button[type="submit"]').forEach((control) => {
+        control.disabled = !canWrite;
       });
-      
-      const stats = document.getElementById('tableFilterStats');
-      if (stats) {
-        stats.innerText = `Showing ${visibleCount} filtered patients`;
-      }
-    });
-
-    // Submit private clinician patient records through the authenticated API.
-    async function handlePatientRegistration(e) {
-      e.preventDefault();
-      const form = e.currentTarget;
-      const status = document.getElementById('patientFormStatus');
-      const templateResult = document.getElementById('noteTemplateResult');
-      const saveButton = form.querySelector('button[type="submit"]');
-      const data = new FormData(form);
-      status.classList.remove('hidden');
-      status.classList.remove('text-error', 'text-secondary');
-      status.classList.add('text-on-surface-variant');
-      status.textContent = 'Saving patient…';
-      templateResult.classList.add('hidden');
-      saveButton.disabled = true;
-      try {
-        const response = await fetch('/api/patients', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: data.get('name'),
-            caregiverName: data.get('caregiverName') || '',
-            caregiverRelation: '',
-            age: Number(data.get('age')),
-            sex: data.get('sex'),
-            primaryConcern: data.get('primaryConcern'),
-            careType: data.get('careType')
-          })
-        });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(result.error || 'Patient could not be saved.');
-        status.classList.remove('text-on-surface-variant');
-        status.classList.add('text-secondary');
-        status.textContent = 'Patient saved. Review the note template below before using it.';
-        document.getElementById('noteTemplateText').value = result.noteTemplate || '';
-        templateResult.classList.remove('hidden');
-        form.reset();
-      } catch (error) {
-        status.classList.remove('text-on-surface-variant');
-        status.classList.add('text-error');
-        status.textContent = error.message;
-      } finally {
-        saveButton.disabled = false;
-      }
+    }
+    if (!canWrite) {
+      setFormStatus('Clinician sign-in is active, but private storage is not enabled yet.');
     }
 
-    document.getElementById('newPatientForm')?.addEventListener('submit', handlePatientRegistration);
+    await loadPrivatePatients();
+  } catch (error) {
+    const stats = document.getElementById('tableFilterStats');
+    if (stats) stats.textContent = error.message;
+  }
+}
 
-    // Export CSV Trigger Simulation
-    document.getElementById('exportBtn').addEventListener('click', () => {
-      alert('Generating verified patient roster with caloric telemetry (CSV/PDF export initiated)...');
+searchInput?.addEventListener('input', () => {
+  if (privateMode) filterPrivatePatients();
+  else {
+    const term = searchInput.value.toLowerCase();
+    tableBody?.querySelectorAll('tr').forEach((row) => {
+      row.style.display = row.innerText.toLowerCase().includes(term) ? '' : 'none';
     });
-  
+  }
+});
+
+async function handlePatientRegistration(event) {
+  event.preventDefault();
+  const saveButton = form.querySelector('button[type="submit"]');
+  const data = new FormData(form);
+  const templateResult = document.getElementById('noteTemplateResult');
+  setFormStatus('Saving patient…');
+  templateResult?.classList.add('hidden');
+  saveButton.disabled = true;
+
+  try {
+    const response = await fetch('/api/patients', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: data.get('name'),
+        caregiverName: data.get('caregiverName') || '',
+        caregiverRelation: '',
+        age: Number(data.get('age')),
+        sex: data.get('sex'),
+        primaryConcern: data.get('primaryConcern'),
+        careType: data.get('careType')
+      })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || 'Patient could not be saved.');
+
+    document.getElementById('noteTemplateText').value = result.noteTemplate || '';
+    const workspaceLink = document.getElementById('openPatientWorkspace');
+    workspaceLink.href = '/clinician/patient-profile/?id=' + encodeURIComponent(result.patient.id);
+    workspaceLink.classList.remove('hidden');
+    templateResult?.classList.remove('hidden');
+    setFormStatus('Patient saved. Open the workspace to create an assessment and diet-plan draft.', 'success');
+    form.reset();
+    await loadPrivatePatients();
+  } catch (error) {
+    setFormStatus(error.message, 'error');
+  } finally {
+    saveButton.disabled = false;
+  }
+}
+
+form?.addEventListener('submit', handlePatientRegistration);
+document.getElementById('exportBtn')?.addEventListener('click', () => {
+  alert('CSV/PDF export is a demo preview and is not available for private records.');
+});
+
+configurePatientPage();
